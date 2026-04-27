@@ -1,0 +1,50 @@
+services:
+
+  # LiveKit Agent microservice (Python)
+  livekit-agent:
+    build:
+      context: ./livekit-agent
+    ports:
+      - "8001:8001"
+    environment:
+      LIVEKIT_URL: ws://livekit:7880
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+      DEEPGRAM_API_KEY: ${DEEPGRAM_API_KEY}
+      CARTESIA_API_KEY: ${CARTESIA_API_KEY}
+      REDIS_URL: redis://redis:6379
+      LARAVEL_INTERNAL_URL: http://host.docker.internal:80
+      INTERNAL_SECRET: ${INTERNAL_SECRET}
+    depends_on: [redis, livekit]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks: [app]
+
+  # LiveKit Server
+  livekit:
+    image: livekit/livekit-server:latest
+    ports:
+      - "7880:7880"
+      - "7881:7881"
+      - "7882:7882/udp"
+    command: --dev --bind 0.0.0.0
+    environment:
+      LIVEKIT_KEYS: "${LIVEKIT_API_KEY}: ${LIVEKIT_API_SECRET}"
+    networks: [app]
+
+  # Redis (shared between Laravel and agent)
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    networks: [app]
+
+volumes:
+  redisdata:
+
+networks:
+  app:
+    driver: bridge
